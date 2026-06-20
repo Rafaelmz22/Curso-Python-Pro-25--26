@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WeatherApp</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      background: #0f0f13;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+    }
+
+    h1 {
+      color: #fff;
+      font-size: 1.8rem;
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 28px;
+      letter-spacing: -0.5px;
+    }
+
+    .search {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 460px;
+      margin-bottom: 24px;
+    }
+    .search input {
+      flex: 1;
+      background: #1e1e26;
+      border: 1px solid #2e2e3a;
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: #fff;
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search input:focus { border-color: #555; }
+    .search input::placeholder { color: #555; }
+    .search button {
+      background: #fff;
+      color: #0f0f13;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: .95rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    .search button:hover { opacity: .85; }
+
+    .spinner {
+      display: none;
+      width: 24px; height: 24px;
+      border: 3px solid #2e2e3a;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error {
+      display: none;
+      color: #ff7070;
+      font-size: .9rem;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    /* Main card */
+    .card {
+      display: none;
+      background: #1e1e26;
+      border: 1px solid #2e2e3a;
+      border-radius: 20px;
+      padding: 28px;
+      width: 100%;
+      max-width: 460px;
+      margin-bottom: 14px;
+    }
+
+    .location { color: #777; font-size: .85rem; margin-bottom: 16px; }
+    .location strong { color: #ccc; font-weight: 600; }
+
+    .hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .temp {
+      font-size: 5rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1;
+      letter-spacing: -3px;
+    }
+    .temp sup { font-size: 1.5rem; font-weight: 400; color: #666; vertical-align: super; }
+    .condition { color: #888; font-size: .95rem; margin-top: 6px; }
+    .icon { font-size: 4rem; }
+
+    /* Stats grid */
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat {
+      background: #16161d;
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .stat-label { color: #555; font-size: .72rem; font-weight: 600;
+                  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+    .stat-value { color: #fff; font-size: 1.25rem; font-weight: 700; }
+    .stat-value small { font-size: .8rem; font-weight: 400; color: #555; }
+
+    /* Min/max bar */
+    .minmax {
+      grid-column: span 2;
+      background: #16161d;
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .minmax-label { color: #555; font-size: .72rem; font-weight: 600;
+                    text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+    .minmax-row { display: flex; align-items: center; gap: 12px; }
+    .t-min { color: #74b9ff; font-weight: 700; }
+    .t-max { color: #fd79a8; font-weight: 700; }
+    .bar { flex: 1; height: 6px; background: #2e2e3a; border-radius: 99px; overflow: hidden; }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #74b9ff, #fd79a8);
+      border-radius: 99px;
+      transition: width 1s ease;
+    }
+
+    /* Sunrise/sunset row */
+    .sun-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    /* Forecast card */
+    .forecast-card {
+      display: none;
+      background: #1e1e26;
+      border: 1px solid #2e2e3a;
+      border-radius: 20px;
+      padding: 20px 28px;
+      width: 100%;
+      max-width: 460px;
+    }
+    .forecast-title {
+      color: #555;
+      font-size: .72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 16px;
+    }
+    .forecast-list { display: flex; flex-direction: column; gap: 10px; }
+    .forecast-day {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #16161d;
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .day-name  { color: #aaa; font-size: .9rem; font-weight: 600; width: 80px; }
+    .day-icon  { font-size: 1.4rem; }
+    .day-cond  { color: #666; font-size: .8rem; flex: 1; margin: 0 12px; }
+    .day-temps { color: #fff; font-size: .95rem; font-weight: 700; white-space: nowrap; }
+    .day-temps span { color: #555; font-weight: 400; margin-left: 6px; font-size: .85rem; }
+  </style>
+</head>
+<body>
+
+  <h1>🌤️ WeatherApp</h1>
+
+  <div class="search">
+    <input id="inp" type="text" placeholder="Buenos Aires, Tokyo...">
+    <button onclick="buscar()">Buscar</button>
+  </div>
+
+  <div class="spinner" id="spinner"></div>
+  <div class="error"   id="error"></div>
+
+  <!-- Clima actual -->
+  <div class="card" id="card">
+    <div class="location">
+      <strong id="city"></strong> &mdash; <span id="country"></span>
+    </div>
+
+    <div class="hero">
+      <div>
+        <div class="temp" id="temp">--<sup>°C</sup></div>
+        <div class="condition" id="cond"></div>
+      </div>
+      <div class="icon" id="icon">🌡️</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Sensación</div>
+        <div class="stat-value" id="feels">--<small>°C</small></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Humedad</div>
+        <div class="stat-value" id="hum">--<small>%</small></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Viento</div>
+        <div class="stat-value" id="wind">--<small> km/h</small></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Dirección</div>
+        <div class="stat-value" id="wdir">--</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Lluvia</div>
+        <div class="stat-value" id="rain">--<small>%</small></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Índice UV</div>
+        <div class="stat-value" id="uv">--</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Presión</div>
+        <div class="stat-value" id="pres">--<small> hPa</small></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Visibilidad</div>
+        <div class="stat-value" id="vis">--<small> km</small></div>
+      </div>
+
+      <div class="minmax">
+        <div class="minmax-label">Rango de hoy</div>
+        <div class="minmax-row">
+          <span class="t-min" id="tmin">--°</span>
+          <div class="bar"><div class="bar-fill" id="fill" style="width:50%"></div></div>
+          <span class="t-max" id="tmax">--°</span>
+        </div>
+      </div>
+
+      <div class="sun-row">
+        <div class="stat">
+          <div class="stat-label">🌅 Amanecer</div>
+          <div class="stat-value" id="sunrise">--</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">🌇 Atardecer</div>
+          <div class="stat-value" id="sunset">--</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pronóstico 7 días -->
+  <div class="forecast-card" id="forecastCard">
+    <div class="forecast-title">📅 Próximos 7 días</div>
+    <div class="forecast-list" id="forecastList"></div>
+  </div>
+
+  <script>
+    const WMO = {
+      0:  ['☀️',  'Despejado'],
+      1:  ['🌤️', 'Mayormente despejado'],
+      2:  ['⛅',  'Parcialmente nublado'],
+      3:  ['☁️',  'Nublado'],
+      45: ['🌫️', 'Niebla'],
+      48: ['🌫️', 'Niebla c/ escarcha'],
+      51: ['🌦️', 'Llovizna ligera'],
+      53: ['🌦️', 'Llovizna moderada'],
+      55: ['🌧️', 'Llovizna intensa'],
+      61: ['🌧️', 'Lluvia ligera'],
+      63: ['🌧️', 'Lluvia moderada'],
+      65: ['🌧️', 'Lluvia intensa'],
+      71: ['🌨️', 'Nevada ligera'],
+      73: ['❄️',  'Nevada moderada'],
+      75: ['❄️',  'Nevada intensa'],
+      80: ['🌦️', 'Chubascos ligeros'],
+      81: ['🌧️', 'Chubascos moderados'],
+      82: ['⛈️', 'Chubascos intensos'],
+      95: ['⛈️', 'Tormenta'],
+      96: ['⛈️', 'Tormenta c/ granizo'],
+      99: ['⛈️', 'Tormenta c/ granizo'],
+    };
+
+    const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+    function windDir(deg) {
+      const dirs = ['N','NE','E','SE','S','SO','O','NO'];
+      return dirs[Math.round(deg / 45) % 8];
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '--';
+      const d = new Date(iso);
+      return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+    }
+
+    function uvLabel(uv) {
+      if (uv <= 2) return uv + ' Bajo';
+      if (uv <= 5) return uv + ' Mod.';
+      if (uv <= 7) return uv + ' Alto';
+      return uv + ' ⚠️';
+    }
+
+    document.getElementById('inp').addEventListener('keydown', e => {
+      if (e.key === 'Enter') buscar();
+    });
+
+    async function buscar() {
+      const city = document.getElementById('inp').value.trim();
+      if (!city) return;
+
+      document.getElementById('spinner').style.display      = 'block';
+      document.getElementById('error').style.display        = 'none';
+      document.getElementById('card').style.display         = 'none';
+      document.getElementById('forecastCard').style.display = 'none';
+
+      try {
+        // Geocodificar
+        const geoRes = await fetch(
+          'https://nominatim.openstreetmap.org/search?q=' + encodeURIComponent(city) + '&format=json&limit=1',
+          { headers: { 'User-Agent': 'WeatherApp/1.0' } }
+        );
+        const geo = await geoRes.json();
+        if (!geo.length) throw new Error('Ciudad no encontrada.');
+
+        const parts    = geo[0].display_name.split(',');
+        const cityName = parts.slice(0, 2).join(',').trim();
+        const country  = parts[parts.length - 1].trim();
+        const { lat, lon } = geo[0];
+
+        // Clima
+        const wxRes = await fetch(
+          'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon
+          + '&current=temperature_2m,apparent_temperature,relative_humidity_2m'
+          + ',windspeed_10m,winddirection_10m,weathercode,uv_index,surface_pressure,visibility'
+          + '&hourly=precipitation_probability'
+          + '&daily=temperature_2m_max,temperature_2m_min,weathercode,sunrise,sunset'
+          + '&forecast_days=7'
+          + '&timezone=auto'
+        );
+        const wx = await wxRes.json();
+        if (wx.error) throw new Error(wx.reason || 'Error en la API del clima.');
+
+        const cur   = wx.current;
+        const daily = wx.daily;
+        const temp  = Math.round(cur.temperature_2m);
+        const tmin  = Math.round(daily.temperature_2m_min[0]);
+        const tmax  = Math.round(daily.temperature_2m_max[0]);
+        const rain  = wx.hourly.precipitation_probability[0];
+
+        const [icon, cond] = WMO[cur.weathercode] || ['🌡️', 'Desconocido'];
+
+        // Rellenar actual
+        document.getElementById('city').textContent    = cityName;
+        document.getElementById('country').textContent = country;
+        document.getElementById('temp').innerHTML      = temp + '<sup>°C</sup>';
+        document.getElementById('cond').textContent    = cond;
+        document.getElementById('icon').textContent    = icon;
+        document.getElementById('feels').innerHTML     = Math.round(cur.apparent_temperature) + '<small>°C</small>';
+        document.getElementById('hum').innerHTML       = cur.relative_humidity_2m + '<small>%</small>';
+        document.getElementById('wind').innerHTML      = cur.windspeed_10m + '<small> km/h</small>';
+        document.getElementById('wdir').textContent    = windDir(cur.winddirection_10m);
+        document.getElementById('rain').innerHTML      = rain + '<small>%</small>';
+        document.getElementById('uv').textContent      = uvLabel(Math.round(cur.uv_index ?? 0));
+        document.getElementById('pres').innerHTML      = Math.round(cur.surface_pressure) + '<small> hPa</small>';
+        document.getElementById('vis').innerHTML       = Math.round((cur.visibility ?? 0) / 1000) + '<small> km</small>';
+        document.getElementById('tmin').textContent    = tmin + '°';
+        document.getElementById('tmax').textContent    = tmax + '°';
+        document.getElementById('sunrise').textContent = fmtTime(daily.sunrise[0]);
+        document.getElementById('sunset').textContent  = fmtTime(daily.sunset[0]);
+
+        const pct = tmax === tmin ? 50
+          : Math.min(95, Math.max(5, ((temp - tmin) / (tmax - tmin)) * 100));
+        document.getElementById('fill').style.width = pct + '%';
+
+        // Pronóstico 7 días (empezando de mañana)
+        const list = document.getElementById('forecastList');
+        list.innerHTML = '';
+        for (let i = 1; i < 7; i++) {
+          const date   = new Date(daily.time[i]);
+          const dname  = DIAS[date.getDay()];
+          const dmin   = Math.round(daily.temperature_2m_min[i]);
+          const dmax   = Math.round(daily.temperature_2m_max[i]);
+          const [dico, dcond] = WMO[daily.weathercode[i]] || ['🌡️', 'Desconocido'];
+
+          const row = document.createElement('div');
+          row.className = 'forecast-day';
+          row.innerHTML = `
+            <span class="day-name">${dname}</span>
+            <span class="day-icon">${dico}</span>
+            <span class="day-cond">${dcond}</span>
+            <span class="day-temps">${dmax}°<span>${dmin}°</span></span>
+          `;
+          list.appendChild(row);
+        }
+
+        document.getElementById('card').style.display         = 'block';
+        document.getElementById('forecastCard').style.display = 'block';
+
+      } catch (e) {
+        document.getElementById('error').textContent   = '❌ ' + e.message;
+        document.getElementById('error').style.display = 'block';
+      } finally {
+        document.getElementById('spinner').style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>
